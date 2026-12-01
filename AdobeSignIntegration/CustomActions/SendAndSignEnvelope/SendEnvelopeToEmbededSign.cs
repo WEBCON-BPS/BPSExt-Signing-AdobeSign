@@ -4,6 +4,7 @@ using System.Text;
 using WebCon.WorkFlow.SDK.ActionPlugins;
 using WebCon.WorkFlow.SDK.ActionPlugins.Model;
 using WebCon.BpsExt.Signing.AdobeSign.CustomActions.Helpers;
+using WebCon.BpsExt.Signing.AdobeSign.CustomActions.Models;
 using WebCon.WorkFlow.SDK.Documents.Model.Attachments;
 using System.Threading.Tasks;
 
@@ -11,21 +12,18 @@ namespace WebCon.BpsExt.Signing.AdobeSign.CustomActions.SendAndSignEnvelope
 {
     public class SendEnvelopeToEmbededSign : CustomAction<SendEnvelopeToEmbededSignConfig>
     {
-        const string SignerRole = "SIGNER";
-        const string AuthMethod = "PHONE";
-        StringBuilder _log = new StringBuilder();
+        private readonly StringBuilder _log = new StringBuilder();
 
         public override async Task RunAsync(RunCustomActionParams args)
-        {           
+        {
             try
             {
-                var att = await AttachmentHelper.GetAttachmentAsync(args.Context, Configuration.AttConfig, _log);
-                if (att == null)
-                    throw new Exception("No attachment to signature");              
+                if (args.TransitionInfo == null)
+                    throw new Exception("This action can only be used on a path");
 
-                var signUrl = await CallAdobeApiAsync(att, args.Context);                
-                _log.AppendLine($"Document URL: {signUrl}");
-                args.TransitionInfo.RedirectUrl(signUrl);
+                var attachment = await AttachmentHelper.GetAttachmentToSignAsync(args.Context, Configuration.AttConfig, _log);
+                var signingUrl = await SendForEmbeddedSigningAsync(attachment, args.Context);
+                args.TransitionInfo.RedirectUrl(signingUrl);
             }
             catch (Exception e)
             {
@@ -40,46 +38,32 @@ namespace WebCon.BpsExt.Signing.AdobeSign.CustomActions.SendAndSignEnvelope
             }
         }
 
-        private async Task<string> CallAdobeApiAsync(AttachmentData att, ActionContextInfo context)
+        private async Task<string> SendForEmbeddedSigningAsync(AttachmentData attachment, ActionContextInfo context)
         {
-            var api = new AdobeSignHelper(_log, context, Configuration.ApiConfig);
-            var content = await att.GetContentAsync();
-            var documentId = await api.SendDocumentAsync(content, $"{att.FileName}.{att.FileExtension}");
-            var agreementsId = await api.SendToSigAsync(documentId, Configuration.MessageContent.MailSubject, Configuration.MessageContent.MailBody, GetMemberInfo(), true, Configuration.RedirectUrl);
+            using var api = AdobeSignHelper.Create(_log, context, Configuration.ApiConfig);
+            var transientDocumentId = await api.UploadDocumentAsync(await attachment.GetContentAsync(), attachment.FileName);
+            var agreementId = await api.SendForSignatureAsync(transientDocumentId, Configuration.MessageContent.MailSubject, Configuration.MessageContent.MailBody,
+                new List<ParticipantSet> { CreateSigner() }, Configuration.RedirectUrl ?? "");
 
-            await context.CurrentDocument.SetFieldValueAsync(Configuration.AttConfig.AgreementsIdFild, agreementsId);
-            await context.CurrentDocument.SetFieldValueAsync(Configuration.AttConfig.AttTechnicalFieldID, att.ID);
+            await AttachmentHelper.SaveAgreementInfoOnFormAsync(context, Configuration.AttConfig, agreementId, attachment);
 
-            return await api.GetSigningURLAsync(agreementsId);
+            // The signing URL gives access to the document without signing in, so it is not written to the log.
+            return await api.GetSigningUrlAsync(agreementId);
         }
 
-        private List<Models.Send.Participantsetsinfo> GetMemberInfo()
+        private ParticipantSet CreateSigner()
         {
-            int order = 1;
-            var result = new List<Models.Send.Participantsetsinfo>();
-
-            var member = new Models.Send.Participantsetsinfo();
-            var singleUser = new Models.Send.Memberinfo();
-            member.name = Configuration.Users.SignerName;
-            member.role = SignerRole;
-            member.order = order++;
-            singleUser.email = Configuration.Users.SignerMail;
-            if (Configuration.Users.PhoneAutorization)
-            {
-                singleUser.securityOption = new Models.Send.Securityoption1();
-                singleUser.securityOption.authenticationMethod = AuthMethod;
-                singleUser.securityOption.phoneInfo = new Models.Send.Phoneinfo()
+            var signer = Configuration.Users;
+            var phoneAuthentication = signer.PhoneAutorization
+                ? new PhoneInfo
                 {
-                    phone = Configuration.Users.SignerPhoneNumber,
-                    countryCode = Configuration.Users.CountryCode ?? "",
-                    countryIsoCode = Configuration.Users.IsoCountryCode ?? ""
-                };
-            }
-            
-            member.memberInfos = new Models.Send.Memberinfo[] { singleUser };
-            result.Add(member);
+                    Phone = signer.SignerPhoneNumber,
+                    CountryCode = signer.CountryCode ?? "",
+                    CountryIsoCode = signer.IsoCountryCode ?? ""
+                }
+                : null;
 
-            return result;
+            return AdobeSignHelper.CreateSigner(1, signer.SignerName, signer.SignerMail, phoneAuthentication);
         }
     }
 }

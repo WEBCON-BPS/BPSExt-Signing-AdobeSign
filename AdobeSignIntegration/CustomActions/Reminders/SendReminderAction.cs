@@ -4,60 +4,73 @@ using System.Linq;
 using System.Text;
 using WebCon.WorkFlow.SDK.ActionPlugins;
 using WebCon.WorkFlow.SDK.ActionPlugins.Model;
-using WebCon.WorkFlow.SDK.Documents.Model.ItemLists;
 using WebCon.BpsExt.Signing.AdobeSign.CustomActions.Helpers;
+using WebCon.BpsExt.Signing.AdobeSign.CustomActions.Models;
 using System.Threading.Tasks;
 
 namespace WebCon.BpsExt.Signing.AdobeSign.CustomActions.Reminders
 {
     public class SendReminderAction : CustomAction<SendReminderActionConfig>
     {
+        private readonly StringBuilder _log = new StringBuilder();
+
         public override async Task RunAsync(RunCustomActionParams args)
         {
-            var log = new StringBuilder();
             try
             {
-                var status = args.Context.CurrentDocument.GetFieldValue(Configuration.ApiConfig.StatusFildId)?.ToString();
-                if (!string.IsNullOrEmpty(status) && !status.Equals(Models.Statuses.Signed, StringComparison.InvariantCultureIgnoreCase))
-                {
-                    var docId = args.Context.CurrentDocument.GetFieldValue(Configuration.ApiConfig.OperationFildId)?.ToString();
-                    var api = new AdobeSignHelper(log, args.Context, Configuration.ApiConfig);
-                    var membersInfo = await api.GetMembersIdsAsync(docId);
-                    var users = GetUsers(args.Context.CurrentDocument.ItemsLists.GetByID(Configuration.Users.SignersList.ItemListId), membersInfo.ToList());
-                    await api.SendRemindAsync(docId, users);
-                }
-                else
-                {
-                    args.HasErrors = true;
-                    args.Message = "The document has already been signed";
-                }
+                EnsureDocumentIsNotSigned(args.Context);
+                var agreementId = FormHelper.GetRequiredFieldValue(args.Context, Configuration.ApiConfig.OperationFildId);
+                using var api = AdobeSignHelper.Create(_log, args.Context, Configuration.ApiConfig);
+                var participantSets = await api.GetParticipantSetsAsync(agreementId);
+                var participantIds = GetParticipantIdsToRemind(participantSets, GetSignerEmails(args.Context));
+                _log.AppendLine($"Sending a reminder to {participantIds.Count} participant(s) of agreement: {agreementId}");
+                await api.SendReminderAsync(agreementId, participantIds);
             }
             catch (Exception e)
             {
                 args.HasErrors = true;
                 args.Message = e.Message;
-                log.AppendLine(e.ToString());
+                _log.AppendLine(e.ToString());
             }
             finally
             {
-                args.LogMessage = log.ToString();
-                args.Context.PluginLogger?.AppendInfo(log.ToString());
+                args.LogMessage = _log.ToString();
+                args.Context.PluginLogger?.AppendInfo(_log.ToString());
             }
-        }       
+        }
 
-        private List<string> GetUsers(ItemsList itemsList, List<Models.Remind.Memberinfo> info)
+        private void EnsureDocumentIsNotSigned(ActionContextInfo context)
         {
-            var ids = new List<string>();
-            foreach (var row in itemsList.Rows)
-            {
-                if (info.Any(x => x.email == row.GetCellValue(Configuration.Users.SignersList.SignerMailColumnID).ToString()))
-                    ids.Add(info.FirstOrDefault(x => x.email == row.GetCellValue(Configuration.Users.SignersList.SignerMailColumnID).ToString()).id);
-            }
+            var status = context.CurrentDocument.GetFieldValue(Configuration.ApiConfig.StatusFildId)?.ToString();
+            if (string.IsNullOrEmpty(status))
+                throw new Exception("The document status is unknown. Check the document status before sending a reminder.");
 
-            if(ids.Count <= 0)
-                throw new Exception("Empty signers list");
+            if (status.Equals(Statuses.Signed, StringComparison.OrdinalIgnoreCase))
+                throw new Exception("The document has already been signed");
+        }
 
-            return ids;
+        private HashSet<string> GetSignerEmails(ActionContextInfo context)
+        {
+            var signersList = Configuration.Users.SignersList;
+            return context.CurrentDocument.ItemsLists.GetByID(signersList.ItemListId).Rows
+                .Select(row => row.GetCellValue(signersList.SignerMailColumnID)?.ToString()?.Trim())
+                .Where(email => !string.IsNullOrEmpty(email))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
+
+        private static List<string> GetParticipantIdsToRemind(List<ParticipantSetDetails> participantSets, HashSet<string> signerEmails)
+        {
+            var participantIds = participantSets
+                .Where(participantSet => participantSet.IsWaitingForAction())
+                .SelectMany(participantSet => participantSet.MemberInfos ?? new List<ParticipantDetails>())
+                .Where(participant => participant.Email != null && signerEmails.Contains(participant.Email))
+                .Select(participant => participant.Id)
+                .ToList();
+
+            if (participantIds.Count == 0)
+                throw new Exception("The document is not currently waiting for the signature of any person from the signers item list.");
+
+            return participantIds;
         }
     }
 }

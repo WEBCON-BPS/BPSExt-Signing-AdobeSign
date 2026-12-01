@@ -6,6 +6,7 @@ using WebCon.WorkFlow.SDK.ActionPlugins.Model;
 using WebCon.WorkFlow.SDK.Documents;
 using WebCon.WorkFlow.SDK.Documents.Model.Attachments;
 using WebCon.BpsExt.Signing.AdobeSign.CustomActions.Helpers;
+using WebCon.BpsExt.Signing.AdobeSign.CustomActions.Models;
 using System.Threading.Tasks;
 using WebCon.WorkFlow.SDK.Tools.Other;
 
@@ -13,68 +14,73 @@ namespace WebCon.BpsExt.Signing.AdobeSign.CustomActions.Download
 {
     public class DownloadDocAction : CustomAction<DownloadDocActionConfig>
     {
+        private readonly StringBuilder _log = new StringBuilder();
+
         public override async Task RunAsync(RunCustomActionParams args)
         {
-            var log = new StringBuilder();
             try
             {
-                var status = args.Context.CurrentDocument.GetFieldValue(Configuration.InputParams.StatusFieldId)?.ToString();
-                if (!string.IsNullOrEmpty(status) && status.Equals(Models.Statuses.Signed, StringComparison.InvariantCultureIgnoreCase))
-                {
-                    var docId = args.Context.CurrentDocument.GetFieldValue(Configuration.InputParams.OperationFieldId)?.ToString();
-                    var api = new AdobeSignHelper(log, args.Context, Configuration.ApiConfig);
-                    var content = await api.GetDocumentAsync(docId);
-                    await SaveAttAsync(args.Context, content);
-                }
-                else
-                {
-                    args.HasErrors = true;
-                    args.Message = "Document cannot be a saved if it is not signed";
-                }
+                EnsureDocumentIsSigned(args.Context);
+                var agreementId = FormHelper.GetRequiredFieldValue(args.Context, Configuration.InputParams.OperationFieldId);
+                var content = await DownloadSignedDocumentAsync(agreementId, args.Context);
+                await ReplaceSourceAttachmentAsync(args.Context, content);
             }
             catch (Exception e)
             {
                 args.HasErrors = true;
                 args.Message = e.Message;
-                log.AppendLine(e.ToString());
+                _log.AppendLine(e.ToString());
             }
             finally
             {
-                args.LogMessage = log.ToString();
-                args.Context.PluginLogger?.AppendInfo(log.ToString());
+                args.LogMessage = _log.ToString();
+                args.Context.PluginLogger?.AppendInfo(_log.ToString());
             }
         }
 
-        private async Task SaveAttAsync(ActionContextInfo context, byte[] newAttContent)
+        private void EnsureDocumentIsSigned(ActionContextInfo context)
         {
-            var sourceAttData = context.CurrentDocument.GetFieldValue(Configuration.AttConfig.AttTechnicalFieldID)?.ToString();
-            var sourceAtt = await context.CurrentDocument.Attachments.GetByIDAsync(Convert.ToInt32(sourceAttData));
-            sourceAtt.SetContent(newAttContent);
-            if (sourceAtt.FileExtension.Equals(".pdf", StringComparison.InvariantCultureIgnoreCase))
-                sourceAtt.FileName = $"{Path.GetFileNameWithoutExtension(sourceAtt.FileName)}{Configuration.AttConfig.AttSufix}{sourceAtt.FileExtension}";
-            else
-                sourceAtt.FileName = $"{Path.GetFileNameWithoutExtension(sourceAtt.FileName)}{Configuration.AttConfig.AttSufix}.pdf";
-           
-            if (!string.IsNullOrEmpty(Configuration.AttConfig.SaveCategory))
-                await SetFileGroup(sourceAtt, Configuration.AttConfig.SaveCategory);
+            var status = context.CurrentDocument.GetFieldValue(Configuration.InputParams.StatusFieldId)?.ToString();
+            if (!Statuses.Signed.Equals(status, StringComparison.OrdinalIgnoreCase))
+                throw new Exception("The document cannot be saved because it is not signed.");
+        }
 
-            var manager = new DocumentAttachmentsManager(context);
-            await manager.UpdateAttachmentAsync(new UpdateAttachmentParams()
+        private async Task<byte[]> DownloadSignedDocumentAsync(string agreementId, ActionContextInfo context)
+        {
+            _log.AppendLine($"Downloading the signed document of agreement: {agreementId}");
+            using var api = AdobeSignHelper.Create(_log, context, Configuration.ApiConfig);
+            return await api.GetSignedDocumentAsync(agreementId);
+        }
+
+        private async Task ReplaceSourceAttachmentAsync(ActionContextInfo context, byte[] signedContent)
+        {
+            var sourceAttachmentId = FormHelper.GetRequiredFieldValue(context, Configuration.AttConfig.AttTechnicalFieldID);
+            var attachment = await context.CurrentDocument.Attachments.GetByIDAsync(Convert.ToInt32(sourceAttachmentId));
+            attachment.SetContent(signedContent);
+            // Acrobat Sign always returns the signed document as PDF
+            attachment.FileName = $"{Path.GetFileNameWithoutExtension(attachment.FileName)}{Configuration.AttConfig.AttSufix}.pdf";
+            await SetConfiguredCategoryAsync(attachment);
+
+            await new DocumentAttachmentsManager(context).UpdateAttachmentAsync(new UpdateAttachmentParams()
             {
-                Attachment = sourceAtt
+                Attachment = attachment
             });
         }
 
-        private async Task SetFileGroup(NewAttachmentData newAtt, string category)
+        private async Task SetConfiguredCategoryAsync(NewAttachmentData attachment)
         {
+            var category = Configuration.AttConfig.SaveCategory;
+            if (string.IsNullOrEmpty(category))
+                return;
+
             if (category.Contains("#"))
             {
-                newAtt.FileGroup = new AttachmentsGroup(TextHelper.GetPairId(category), TextHelper.GetPairName(category));
+                attachment.FileGroup = new AttachmentsGroup(TextHelper.GetPairId(category), TextHelper.GetPairName(category));
                 return;
             }
 
-            var fileGroup = await newAtt.ResolveAsync(category);
-            newAtt.FileGroup = fileGroup ?? new AttachmentsGroup(category);
+            var fileGroup = await attachment.ResolveAsync(category);
+            attachment.FileGroup = fileGroup ?? new AttachmentsGroup(category);
         }
     }
 }

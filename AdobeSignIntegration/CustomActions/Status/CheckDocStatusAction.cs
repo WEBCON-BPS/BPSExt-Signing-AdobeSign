@@ -9,26 +9,27 @@ namespace WebCon.BpsExt.Signing.AdobeSign.CustomActions.Status
 {
     public class CheckDocStatusAction : CustomAction<CheckDocStatusActionConfig>
     {
+        private readonly StringBuilder _log = new StringBuilder();
+
         public override async Task RunAsync(RunCustomActionParams args)
         {
-            var log = new StringBuilder();
             try
             {
-                var docId = args.Context.CurrentDocument.GetFieldValue(Configuration.DokFildId)?.ToString();
-                var api = new AdobeSignHelper(log, args.Context, Configuration);
-                var status = await api.GetStatusAsync(docId);
+                var agreementId = FormHelper.GetRequiredFieldValue(args.Context, Configuration.DokFildId);
+                using var api = AdobeSignHelper.Create(_log, args.Context, Configuration);
+                var status = await api.GetStatusAsync(agreementId);
                 await args.Context.CurrentDocument.SetFieldValueAsync(Configuration.StatusFildId, status);
             }
-            catch(Exception e)
+            catch (Exception e)
             {
                 args.HasErrors = true;
                 args.Message = e.Message;
-                log.AppendLine(e.ToString());
+                _log.AppendLine(e.ToString());
             }
             finally
             {
-                args.LogMessage = log.ToString();
-                args.Context.PluginLogger?.AppendInfo(log.ToString());
+                args.LogMessage = _log.ToString();
+                args.Context.PluginLogger?.AppendInfo(_log.ToString());
             }
         }
     }

@@ -6,23 +6,21 @@ on:
 jobs:
   build:
 
-    runs-on: windows-2019
+    runs-on: windows-latest
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
     - name: Setup .NET
-      uses: actions/setup-dotnet@v2
+      uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 9.0.x       
+        dotnet-version: 10.0.x
     - name: Restore dependencies
       run: dotnet restore WebCon.BpsExt.Signing.AdobeSign.sln
     - name: Build
-      run: dotnet build WebCon.BpsExt.Signing.AdobeSign.sln  --no-restore --configuration Release 
+      run: dotnet build WebCon.BpsExt.Signing.AdobeSign.sln --no-restore --configuration Release
     - uses: actions/upload-artifact@v4
       with:
-        name: WebCon.BpsExt.Signing.AdobeSign${{ matrix.runs-on }}
+        name: WebCon.BpsExt.Signing.AdobeSign
         path: |
-          AdobeSignIntegration/bin/Release/net9.0/WebCon.BpsExt.Signing.AdobeSign.dll
-          AdobeSignIntegration/bin/Release/net9.0/WebCon.BpsExt.Signing.AdobeSign.json
-          AdobeSignIntegration/bin/Release/net9.0/Newtonsoft.Json.dll
-          
+          AdobeSignIntegration/bin/Release/net10.0/WebCon.BpsExt.Signing.AdobeSign.dll
+          AdobeSignIntegration/bin/Release/net10.0/WebCon.BpsExt.Signing.AdobeSign.json
