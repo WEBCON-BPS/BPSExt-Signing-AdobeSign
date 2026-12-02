@@ -9,26 +9,42 @@ namespace WebCon.BpsExt.Signing.AdobeSign.CustomActions.Delete
 {
     public class DeleteAgreementAction : CustomAction<DeleteAgreementActionConfig>
     {
+        private readonly StringBuilder _log = new StringBuilder();
+
         public override async Task RunAsync(RunCustomActionParams args)
         {
-            var log = new StringBuilder();
             try
             {
-                var operationId = args.Context.CurrentDocument.GetFieldValue(Configuration.OperationFildId)?.ToString();
-                var api = new AdobeSignHelper(log, args.Context, Configuration);
-                await api.DeleteAgreementAsync(operationId);
+                var agreementId = FormHelper.GetRequiredFieldValue(args.Context, Configuration.OperationFildId);
+                using var api = AdobeSignHelper.Create(_log, args.Context, Configuration);
+                if (Configuration.Operation == DeleteOperation.CancelSigning)
+                    await CancelSigningAsync(api, agreementId);
+                else
+                    await DeleteDocumentsAsync(api, agreementId);
             }
             catch (Exception e)
             {
                 args.HasErrors = true;
                 args.Message = e.Message;
-                log.AppendLine(e.ToString());
+                _log.AppendLine(e.ToString());
             }
             finally
             {
-                args.LogMessage = log.ToString();
-                args.Context.PluginLogger?.AppendInfo(log.ToString());
+                args.LogMessage = _log.ToString();
+                args.Context.PluginLogger?.AppendInfo(_log.ToString());
             }
+        }
+
+        private async Task CancelSigningAsync(AdobeSignHelper api, string agreementId)
+        {
+            _log.AppendLine($"Cancelling agreement: {agreementId}");
+            await api.CancelAgreementAsync(agreementId, Configuration.NotifyRecipients);
+        }
+
+        private async Task DeleteDocumentsAsync(AdobeSignHelper api, string agreementId)
+        {
+            _log.AppendLine($"Deleting documents of agreement: {agreementId}");
+            await api.DeleteDocumentsAsync(agreementId);
         }
     }
 }

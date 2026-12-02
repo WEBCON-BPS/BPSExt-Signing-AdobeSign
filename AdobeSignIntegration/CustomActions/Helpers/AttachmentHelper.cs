@@ -11,50 +11,54 @@ using WebCon.WorkFlow.SDK.Tools.Data;
 
 namespace WebCon.BpsExt.Signing.AdobeSign.CustomActions.Helpers
 {
-    internal sealed class AttachmentHelper
+    internal static class AttachmentHelper
     {
-        internal static async Task<AttachmentData> GetAttachmentAsync(ActionContextInfo context, InputAttConfig config, StringBuilder log)
+        internal static async Task<AttachmentData> GetAttachmentToSignAsync(ActionContextInfo context, InputAttConfig config, StringBuilder log)
         {
-            var manager = new DocumentAttachmentsManager(context);
+            var attachment = config.InputAttType == InputType.Category
+                ? GetAttachmentByCategory(context, config, log)
+                : await GetAttachmentBySqlQueryAsync(context, config, log);
 
-            if (config.InputAttType == InputType.Category)
+            return attachment ?? throw new Exception("No attachment to sign was found.");
+        }
+
+        internal static async Task SaveAgreementInfoOnFormAsync(ActionContextInfo context, InputAttConfig config, string agreementId, AttachmentData attachment)
+        {
+            await context.CurrentDocument.SetFieldValueAsync(config.AgreementsIdFild, agreementId);
+            if (config.AttTechnicalFieldID > 0)
+                await context.CurrentDocument.SetFieldValueAsync(config.AttTechnicalFieldID, attachment.ID);
+        }
+
+        private static AttachmentData GetAttachmentByCategory(ActionContextInfo context, InputAttConfig config, StringBuilder log)
+        {
+            log.AppendLine("Selecting the attachment by category");
+            return context.CurrentDocument.Attachments.FirstOrDefault(attachment => MatchesCategory(attachment, config));
+        }
+
+        private static bool MatchesCategory(AttachmentData attachment, InputAttConfig config)
+        {
+            return config.CatType switch
             {
-                log.AppendLine("Downloading attachments by category");
-           
-                var allAttachments = await manager.GetAttachmentsAsync(new GetAttachmentsParams()
-                {
-                    DocumentId = context.CurrentDocument.ID,
-                    IncludeContent = true
-                });
+                // The file name filter has never been applied in the "All" mode.
+                CategoryType.All => true,
+                CategoryType.None => attachment.FileGroup == null && MatchesFileNameFilter(attachment, config),
+                _ => attachment.FileGroup?.ID == config.InputCategoryId.ToString() && MatchesFileNameFilter(attachment, config)
+            };
+        }
 
-                if (config.CatType == CategoryType.ID)
-                {
-                    return allAttachments.FirstOrDefault(x =>
-                    x.FileGroup != null &&
-                    x.FileGroup.ID == config.InputCategoryId.ToString() &&
-                    (string.IsNullOrEmpty(config.AttRegularExpression) || Regex.IsMatch(x.FileName, config.AttRegularExpression)));
-                }
-                else if (config.CatType == CategoryType.None)
-                {
-                    return allAttachments.FirstOrDefault(x =>
-                    x.FileGroup == null
-                    && (string.IsNullOrEmpty(config.AttRegularExpression) || Regex.IsMatch(x.FileName, config.AttRegularExpression)));
-                }
-                else
-                {
-                    return allAttachments.First();
-                }
-            }
-            else
-            {
-                log.AppendLine("Downloading attachments by SQL query");
+        private static bool MatchesFileNameFilter(AttachmentData attachment, InputAttConfig config)
+        {
+            return string.IsNullOrEmpty(config.AttRegularExpression) || Regex.IsMatch(attachment.FileName, config.AttRegularExpression);
+        }
 
-                var attId = await new SqlExecutionHelper(context).ExecSqlCommandScalarAsync(config.AttQuery);
-                if (attId == null)
-                    throw new Exception("Sql query not returning result");
+        private static async Task<AttachmentData> GetAttachmentBySqlQueryAsync(ActionContextInfo context, InputAttConfig config, StringBuilder log)
+        {
+            log.AppendLine("Selecting the attachment by SQL query");
+            var attachmentId = await new SqlExecutionHelper(context).ExecSqlCommandScalarAsync(config.AttQuery);
+            if (attachmentId == null || attachmentId == DBNull.Value)
+                throw new Exception("The SQL query returned no attachment ID.");
 
-                return await manager.GetAttachmentAsync(Convert.ToInt32(attId));
-            }
+            return await new DocumentAttachmentsManager(context).GetAttachmentAsync(Convert.ToInt32(attachmentId));
         }
     }
 }

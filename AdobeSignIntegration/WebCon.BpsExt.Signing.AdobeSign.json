@@ -1,64 +1,323 @@
 ﻿{
-    "extensions": [
-        {
-            "Guid": "FC53B98F-BF5B-43A8-9563-71BF689C42F5",
-            "Name": "SendEnvelopeToEmbededSign",
-            "Description": "Use this action to send an e-mail as a reminder to sign the document to selected people.",
-            "Assembly": "WebCon.BpsExt.Signing.AdobeSign",
-            "Class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.SendAndSignEnvelope.SendEnvelopeToEmbededSign",
-            "Type": "CustomAction"
-        },
-        {
-            "Guid": "950681ef-127b-4221-a91d-774c12f913c7",
-            "Name": "CheckAllDocumentsStatus",
-            "Description": "Use this action to check the status of all documents sent to be signed and move all signed documents along the selected path.",
-            "Assembly": "WebCon.BpsExt.Signing.AdobeSign",
-            "Class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.AllStatus.CheckAllDocStatusAction",
-            "Type": "CustomAction"
-        },
-        {
-            "Guid": "3c6545ec-d55b-4288-9782-a7cd375e1e86",
-            "Name": "DeleteEnvelope",
-            "Description": "This action allows you to cancel signing the document.",
-            "Assembly": "WebCon.BpsExt.Signing.AdobeSign",
-            "Class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.Delete.DeleteAgreementAction",
-            "Type": "CustomAction"
-        },
-        {
-            "Guid": "94b85b51-a52e-44f3-a5f1-469b0c4c3067",
-            "Name": "SendRemind",
-            "Description": "Use this action to send an e-mail as a reminder to sign the document to selected people.",
-            "Assembly": "WebCon.BpsExt.Signing.AdobeSign",
-            "Class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.Reminders.SendReminderAction",
-            "Type": "CustomAction"
-        },
-        {
-            "Guid": "5c606642-b5db-4c7b-af53-3c6236f03fda",
-            "Name": "DownloadDocument",
-            "Description": "The action downloads related signed document.",
-            "Assembly": "WebCon.BpsExt.Signing.AdobeSign",
-            "Class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.Download.DownloadDocAction",
-            "Type": "CustomAction"
-        },
-        {
-            "Guid": "f84a6127-cc9f-432c-9350-67cafac9c3ae",
-            "Name": "CheckDocumentStatus",
-            "Description": "This action checks the current status of the document sent to be signed.",
-            "Assembly": "WebCon.BpsExt.Signing.AdobeSign",
-            "Class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.Status.CheckDocStatusAction",
-            "Type": "CustomAction"
-        },
-        {
-            "Guid": "bad01b2c-7e45-48ad-93fc-a20d6649b3d7",
-            "Name": "SendEnvelope",
-            "Description": "Action sends selected documents to be signed in AdobeSign.",
-            "Assembly": "WebCon.BpsExt.Signing.AdobeSign",
-            "Class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.SendEnvelope.SendEnvelopeAction",
-            "Type": "CustomAction"
+  "$schema": "https://developer.webcon.com/schemas/package-manifest/v1/package-manifest.schema.json",
+  "package": {
+    "guid": "15336089-43a5-4553-b170-cf551f3249db",
+    "name": {
+      "default": "Adobe Acrobat Sign signing",
+      "translations": {
+        "pl": "Podpisywanie Adobe Acrobat Sign"
+      }
+    },
+    "description": {
+      "default": "Plugins for integrating WEBCON with Adobe Acrobat Sign signatures.",
+      "translations": {
+        "pl": "Dodatki do integracji WEBCON z podpisami Adobe Acrobat Sign."
+      }
+    },
+    "version": "1.0.0"
+  },
+  "extensions": [
+    {
+      "guid": "FC53B98F-BF5B-43A8-9563-71BF689C42F5",
+      "name": {
+        "default": "Send document for embedded signing",
+        "translations": {
+          "pl": "Wyślij dokument do podpisu osadzonego"
         }
-    ],
-    "dependencies": [
-        "WebCon.BpsExt.Signing.AdobeSign"
-    ],
-    "version": "26"
+      },
+      "description": {
+        "default": "Sends the selected document to be signed by the current user and redirects the user to the Acrobat Sign signing page.",
+        "translations": {
+          "pl": "Wysyła wybrany dokument do podpisu przez bieżącego użytkownika i przekierowuje go na stronę podpisu Acrobat Sign."
+        }
+      },
+      "assembly": "WebCon.BpsExt.Signing.AdobeSign",
+      "class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.SendAndSignEnvelope.SendEnvelopeToEmbededSign",
+      "type": "CustomAction",
+      "availableActions": [ "Transition" ],
+      "consents": {
+        "attachments:read": {},
+        "connections:credentials": {
+          "reason": {
+            "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
+            "translations": {
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+            }
+          }
+        },
+        "network:outbound": {
+          "reason": {
+            "default": "Sends the document and the signer to the Acrobat Sign API and requests the signing URL.",
+            "translations": {
+              "pl": "Wysyła dokument i dane osoby podpisującej do API Acrobat Sign oraz pobiera adres URL podpisu."
+            }
+          }
+        },
+        "database:access": {
+          "reason": {
+            "default": "Runs the configured SQL query that selects the attachment to send, when the attachment is selected by SQL query.",
+            "translations": {
+              "pl": "Wykonuje skonfigurowane zapytanie SQL wybierające załącznik do wysłania, gdy załącznik jest wybierany zapytaniem SQL."
+            }
+          }
+        }
+      }
+    },
+    {
+      "guid": "950681ef-127b-4221-a91d-774c12f913c7",
+      "name": {
+        "default": "Check status of all documents",
+        "translations": {
+          "pl": "Sprawdź status wszystkich dokumentów"
+        }
+      },
+      "description": {
+        "default": "Checks the status of all documents sent for signing and moves the instances along the success path when the document is signed, or along the error path when the signing is cancelled or expires.",
+        "translations": {
+          "pl": "Sprawdza status wszystkich dokumentów wysłanych do podpisu i przesuwa elementy ścieżką sukcesu, gdy dokument został podpisany, lub ścieżką błędu, gdy podpisywanie zostało anulowane albo wygasło."
+        }
+      },
+      "assembly": "WebCon.BpsExt.Signing.AdobeSign",
+      "class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.AllStatus.CheckAllDocStatusAction",
+      "type": "CustomAction",
+      "availableActions": [ "Recurrent" ],
+      "consents": {
+        "documents:read": {},
+        "documents:write": {},
+        "connections:credentials": {
+          "reason": {
+            "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
+            "translations": {
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+            }
+          }
+        },
+        "network:outbound": {
+          "reason": {
+            "default": "Downloads the statuses of the documents sent for signing from the Acrobat Sign API.",
+            "translations": {
+              "pl": "Pobiera z API Acrobat Sign statusy dokumentów wysłanych do podpisu."
+            }
+          }
+        },
+        "database:access": {
+          "reason": {
+            "default": "Reads the instances waiting in the configured step and their document IDs from the WFElements table.",
+            "translations": {
+              "pl": "Odczytuje z tabeli WFElements elementy oczekujące w skonfigurowanym kroku oraz identyfikatory ich dokumentów."
+            }
+          }
+        },
+        "security:bypass": {
+          "reason": {
+            "default": "Runs as a recurrent action without a user, so it reads instances and moves them along the success or error path without permission checks.",
+            "translations": {
+              "pl": "Działa jako akcja cykliczna bez kontekstu użytkownika, dlatego odczytuje elementy i przesuwa je ścieżką sukcesu lub błędu bez sprawdzania uprawnień."
+            }
+          }
+        }
+      }
+    },
+    {
+      "guid": "3c6545ec-d55b-4288-9782-a7cd375e1e86",
+      "name": {
+        "default": "Delete documents or cancel signing",
+        "translations": {
+          "pl": "Usuń dokumenty lub anuluj podpisywanie"
+        }
+      },
+      "description": {
+        "default": "Removes the documents sent for signing from Acrobat Sign or cancels the signing, depending on the selected operation.",
+        "translations": {
+          "pl": "Usuwa z Acrobat Sign dokumenty wysłane do podpisu albo anuluje podpisywanie, zależnie od wybranej operacji."
+        }
+      },
+      "assembly": "WebCon.BpsExt.Signing.AdobeSign",
+      "class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.Delete.DeleteAgreementAction",
+      "type": "CustomAction",
+      "consents": {
+        "connections:credentials": {
+          "reason": {
+            "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
+            "translations": {
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+            }
+          }
+        },
+        "network:outbound": {
+          "reason": {
+            "default": "Deletes the documents sent for signing or cancels the signing in the Acrobat Sign API.",
+            "translations": {
+              "pl": "Usuwa dokumenty wysłane do podpisu lub anuluje podpisywanie w API Acrobat Sign."
+            }
+          }
+        }
+      }
+    },
+    {
+      "guid": "94b85b51-a52e-44f3-a5f1-469b0c4c3067",
+      "name": {
+        "default": "Send reminder",
+        "translations": {
+          "pl": "Wyślij przypomnienie"
+        }
+      },
+      "description": {
+        "default": "Sends an e-mail reminder to the people from the signers list whose signature the document is waiting for.",
+        "translations": {
+          "pl": "Wysyła e-mail z przypomnieniem do osób z listy podpisujących, na których podpis dokument czeka."
+        }
+      },
+      "assembly": "WebCon.BpsExt.Signing.AdobeSign",
+      "class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.Reminders.SendReminderAction",
+      "type": "CustomAction",
+      "consents": {
+        "connections:credentials": {
+          "reason": {
+            "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
+            "translations": {
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+            }
+          }
+        },
+        "network:outbound": {
+          "reason": {
+            "default": "Reads the signers of the document from the Acrobat Sign API and asks it to send them a reminder.",
+            "translations": {
+              "pl": "Odczytuje z API Acrobat Sign osoby podpisujące dokument i zleca wysłanie im przypomnienia."
+            }
+          }
+        }
+      }
+    },
+    {
+      "guid": "5c606642-b5db-4c7b-af53-3c6236f03fda",
+      "name": {
+        "default": "Download document",
+        "translations": {
+          "pl": "Pobierz dokument"
+        }
+      },
+      "description": {
+        "default": "Downloads the signed document and saves it in the source attachment.",
+        "translations": {
+          "pl": "Pobiera podpisany dokument i zapisuje go w załączniku źródłowym."
+        }
+      },
+      "assembly": "WebCon.BpsExt.Signing.AdobeSign",
+      "class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.Download.DownloadDocAction",
+      "type": "CustomAction",
+      "consents": {
+        "attachments:read": {},
+        "attachments:write": {
+          "reason": {
+            "default": "Replaces the content of the source attachment of the current instance with the signed document.",
+            "translations": {
+              "pl": "Zastępuje zawartość załącznika źródłowego bieżącego elementu podpisanym dokumentem."
+            }
+          }
+        },
+        "connections:credentials": {
+          "reason": {
+            "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
+            "translations": {
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+            }
+          }
+        },
+        "network:outbound": {
+          "reason": {
+            "default": "Downloads the signed document from the Acrobat Sign API.",
+            "translations": {
+              "pl": "Pobiera podpisany dokument z API Acrobat Sign."
+            }
+          }
+        }
+      }
+    },
+    {
+      "guid": "f84a6127-cc9f-432c-9350-67cafac9c3ae",
+      "name": {
+        "default": "Check document status",
+        "translations": {
+          "pl": "Sprawdź status dokumentu"
+        }
+      },
+      "description": {
+        "default": "Checks the current status of the document sent for signing.",
+        "translations": {
+          "pl": "Sprawdza bieżący status dokumentu wysłanego do podpisu."
+        }
+      },
+      "assembly": "WebCon.BpsExt.Signing.AdobeSign",
+      "class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.Status.CheckDocStatusAction",
+      "type": "CustomAction",
+      "consents": {
+        "connections:credentials": {
+          "reason": {
+            "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
+            "translations": {
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+            }
+          }
+        },
+        "network:outbound": {
+          "reason": {
+            "default": "Downloads the document status from the Acrobat Sign API.",
+            "translations": {
+              "pl": "Pobiera status dokumentu z API Acrobat Sign."
+            }
+          }
+        }
+      }
+    },
+    {
+      "guid": "bad01b2c-7e45-48ad-93fc-a20d6649b3d7",
+      "name": {
+        "default": "Send document for signing",
+        "translations": {
+          "pl": "Wyślij dokument do podpisu"
+        }
+      },
+      "description": {
+        "default": "Sends the selected document for signing in Acrobat Sign.",
+        "translations": {
+          "pl": "Wysyła wybrany dokument do podpisu w Acrobat Sign."
+        }
+      },
+      "assembly": "WebCon.BpsExt.Signing.AdobeSign",
+      "class": "WebCon.BpsExt.Signing.AdobeSign.CustomActions.SendEnvelope.SendEnvelopeAction",
+      "type": "CustomAction",
+      "consents": {
+        "attachments:read": {},
+        "connections:credentials": {
+          "reason": {
+            "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
+            "translations": {
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+            }
+          }
+        },
+        "network:outbound": {
+          "reason": {
+            "default": "Sends the document and the signers to the Acrobat Sign API.",
+            "translations": {
+              "pl": "Wysyła dokument i dane osób podpisujących do API Acrobat Sign."
+            }
+          }
+        },
+        "database:access": {
+          "reason": {
+            "default": "Runs the configured SQL query that selects the attachment to send, when the attachment is selected by SQL query.",
+            "translations": {
+              "pl": "Wykonuje skonfigurowane zapytanie SQL wybierające załącznik do wysłania, gdy załącznik jest wybierany zapytaniem SQL."
+            }
+          }
+        }
+      }
+    }
+  ],
+  "dependencies": [
+    "WebCon.BpsExt.Signing.AdobeSign"
+  ]
 }

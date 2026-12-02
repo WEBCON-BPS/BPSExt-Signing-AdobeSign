@@ -4,6 +4,7 @@ using System.Data;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using WebCon.BpsExt.Signing.AdobeSign.CustomActions.Helpers;
 using WebCon.BpsExt.Signing.AdobeSign.CustomActions.Models;
@@ -17,81 +18,141 @@ namespace WebCon.BpsExt.Signing.AdobeSign.CustomActions.AllStatus
 {
     public class CheckAllDocStatusAction : CustomAction<CheckAllDocStatusActionConfig>
     {
-        public override ActionTriggers AvailableActionTriggers => ActionTriggers.Recurrent;
-               
+        private const int DefaultExecutionTimeInSeconds = 100;
+
+        private readonly StringBuilder _log = new StringBuilder();
+        private readonly Stopwatch _timer = new Stopwatch();
+
+        public override ExecutionType ActionExecutionType => ExecutionType.AfterTransaction;
+
         public override async Task RunWithoutDocumentContextAsync(RunCustomActionWithoutContextParams args)
         {
-            var log = new StringBuilder();
             try
             {
-                var api = new AdobeSignHelper(log, args.Context, Configuration); 
-                var agreements = await api.GetAllStatusAsync();
-                await CheckAndMoveElementsAsync(agreements.userAgreementList?.ToList(), args.Context);
+                _timer.Start();
+                var elements = await GetWaitingElementsAsync(args.Context);
+                var statuses = await GetAgreementStatusesAsync(elements, args.Context);
+                var failedCount = await MoveElementsByAgreementStatusAsync(elements, statuses, args.Context);
+                ReportFailedElements(failedCount, args);
             }
             catch (Exception e)
             {
                 args.HasErrors = true;
                 args.Message = e.Message;
-                log.AppendLine(e.ToString());
+                _log.AppendLine(e.ToString());
             }
             finally
             {
-                args.LogMessage = log.ToString();
-                args.Context.PluginLogger?.AppendInfo(log.ToString());
+                args.LogMessage = _log.ToString();
+                args.Context.PluginLogger?.AppendInfo(_log.ToString());
             }
         }
 
-        private async Task CheckAndMoveElementsAsync(List<Useragreementlist> agreements, ActionWithoutDocumentContext context)
+        private async Task<List<WaitingElement>> GetWaitingElementsAsync(ActionWithoutDocumentContext context)
         {
-            Stopwatch sw = new Stopwatch();
-            sw.Start();
-            var sqlQuery = $"SELECT WFD_ID, {Configuration.Workflow.OperationFieldName} " +
-                           $"FROM WFElements WHERE WFD_STPID = {Configuration.Workflow.StepId}";
+            var query = $"SELECT WFD_ID, {GetValidatedAgreementIdColumnName()} AS AgreementId " +
+                        $"FROM WFElements WHERE WFD_STPID = {Configuration.Workflow.StepId}";
 
-            var dt = await new SqlExecutionHelper(context).GetDataTableForSqlCommandOutsideTransactionAsync(sqlQuery);
-            await CheckDocumentsStatusAsync(dt, agreements, sw, context);
+            var dt = await new SqlExecutionHelper(context).GetDataTableForSqlCommandOutsideTransactionAsync(query);
+            var elements = dt.AsEnumerable()
+                .Select(row => new WaitingElement(Convert.ToInt32(row["WFD_ID"]), row["AgreementId"].ToString()))
+                .Where(element => !string.IsNullOrWhiteSpace(element.AgreementId))
+                .ToList();
+
+            _log.AppendLine($"Instances waiting for signature: {elements.Count}");
+            return elements;
         }
 
-        private async Task CheckDocumentsStatusAsync(DataTable dt, List<Useragreementlist> agreements, Stopwatch sw, ActionWithoutDocumentContext context)
+        // The column name is put into the SQL query, so only names of WFElements columns are accepted.
+        private string GetValidatedAgreementIdColumnName()
         {
-            var time = TimeSpan.FromSeconds(Configuration.Workflow.ExecutionTime);
+            var columnName = Configuration.Workflow.OperationFieldName?.Trim().Trim('[', ']');
+            if (columnName == null || !Regex.IsMatch(columnName, @"^WFD_\w+$"))
+                throw new Exception($"Invalid document ID field name: '{Configuration.Workflow.OperationFieldName}'. Enter the database column name of the form field, for example WFD_AttText1.");
 
-            foreach (DataRow row in dt.Rows)
-            {
-                if (sw.ElapsedMilliseconds > time.TotalMilliseconds)
-                    break;
-
-                var wfdId = Convert.ToInt32(row["WFD_ID"]);
-                var docId = row[Configuration.Workflow.OperationFieldName].ToString();
-
-                if (agreements.Any(x => x.id == docId))
-                {
-                    var signStatus = agreements.FirstOrDefault(x => x.id == docId).status;
-                    switch (signStatus)
-                    {
-                        case Statuses.Signed:
-                            await MoveDocumentAsync(wfdId, Configuration.Workflow.SuccessPathId, context);
-                            break;
-                        case Statuses.Cancelled:
-                        case Statuses.Expired:
-                            await MoveDocumentAsync(wfdId, Configuration.Workflow.ErrorPathId, context);
-                            break;
-                        default:
-                            break;
-                    }
-                }
-            }
+            return columnName;
         }
 
-        private async Task MoveDocumentAsync(int docId, int path, ActionWithoutDocumentContext context)
+        private async Task<Dictionary<string, string>> GetAgreementStatusesAsync(List<WaitingElement> elements, ActionWithoutDocumentContext context)
+        {
+            if (elements.Count == 0)
+                return new Dictionary<string, string>();
+
+            using var api = AdobeSignHelper.Create(_log, context, Configuration);
+            return await api.GetStatusesAsync(elements.Select(element => element.AgreementId), IsExecutionTimeExceeded);
+        }
+
+        private async Task<int> MoveElementsByAgreementStatusAsync(List<WaitingElement> elements, Dictionary<string, string> statuses, ActionWithoutDocumentContext context)
         {
             var manager = new DocumentsManager(context);
-            var document = await manager.GetDocumentByIdAsync(docId, true);
-            await manager.MoveDocumentToNextStepAsync(new MoveDocumentToNextStepParams(document, path)
+            var failedCount = 0;
+            foreach (var element in elements)
             {
-                ForceCheckout = true,
-                SkipPermissionsCheck = true
-            });
+                if (IsExecutionTimeExceeded())
+                {
+                    _log.AppendLine("Maximum execution time is exceeded, the remaining instances will be checked in the next run");
+                    break;
+                }
+
+                if (!statuses.TryGetValue(element.AgreementId, out var status))
+                {
+                    _log.AppendLine($"Instance {element.WfdId}: agreement {element.AgreementId} was not found on the list of agreements");
+                    continue;
+                }
+
+                var pathId = GetPathIdForAgreementStatus(status);
+                if (pathId != null && !await TryMoveElementAsync(manager, element, status, pathId.Value))
+                    failedCount++;
+            }
+
+            return failedCount;
         }
+
+        private bool IsExecutionTimeExceeded()
+        {
+            var executionTime = Configuration.Workflow.ExecutionTime > 0 ? Configuration.Workflow.ExecutionTime : DefaultExecutionTimeInSeconds;
+            return _timer.Elapsed > TimeSpan.FromSeconds(executionTime);
+        }
+
+        private int? GetPathIdForAgreementStatus(string status)
+        {
+            return status switch
+            {
+                Statuses.Signed => Configuration.Workflow.SuccessPathId,
+                Statuses.Cancelled or Statuses.Expired => Configuration.Workflow.ErrorPathId,
+                _ => null
+            };
+        }
+
+        private async Task<bool> TryMoveElementAsync(DocumentsManager manager, WaitingElement element, string status, int pathId)
+        {
+            try
+            {
+                _log.AppendLine($"Instance {element.WfdId}: agreement status {status}, moving along path {pathId}");
+                var document = await manager.GetDocumentByIdWithAdminPrivilegesAsync(element.WfdId);
+                await manager.MoveDocumentToNextStepAsync(new MoveDocumentToNextStepParams(document, pathId)
+                {
+                    ForceCheckout = true,
+                    SkipPermissionsCheck = true
+                });
+                return true;
+            }
+            catch (Exception e)
+            {
+                _log.AppendLine($"Instance {element.WfdId} could not be moved: {e}");
+                return false;
+            }
+        }
+
+        private static void ReportFailedElements(int failedCount, RunCustomActionWithoutContextParams args)
+        {
+            if (failedCount == 0)
+                return;
+
+            args.HasErrors = true;
+            args.Message = $"{failedCount} instance(s) could not be moved. See the log for details.";
+        }
+
+        private sealed record WaitingElement(int WfdId, string AgreementId);
     }
 }
