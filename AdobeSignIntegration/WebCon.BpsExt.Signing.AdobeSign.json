@@ -5,13 +5,15 @@
     "name": {
       "default": "Adobe Acrobat Sign signing",
       "translations": {
-        "pl": "Podpisywanie Adobe Acrobat Sign"
+        "pl": "Podpisywanie Adobe Acrobat Sign",
+        "de": "Signieren mit Adobe Acrobat Sign"
       }
     },
     "description": {
       "default": "Plugins for integrating WEBCON with Adobe Acrobat Sign signatures.",
       "translations": {
-        "pl": "Dodatki do integracji WEBCON z podpisami Adobe Acrobat Sign."
+        "pl": "Dodatki do integracji WEBCON z podpisami Adobe Acrobat Sign.",
+        "de": "Plugins für die Integration von WEBCON mit Signaturen von Adobe Acrobat Sign."
       }
     },
     "version": "1.0.0"
@@ -22,13 +24,15 @@
       "name": {
         "default": "Send document for embedded signing",
         "translations": {
-          "pl": "Wyślij dokument do podpisu osadzonego"
+          "pl": "Wyślij dokument do podpisu osadzonego",
+          "de": "Dokument zur eingebetteten Signatur senden"
         }
       },
       "description": {
         "default": "Sends the selected document to be signed by the current user and redirects the user to the Acrobat Sign signing page.",
         "translations": {
-          "pl": "Wysyła wybrany dokument do podpisu przez bieżącego użytkownika i przekierowuje go na stronę podpisu Acrobat Sign."
+          "pl": "Wysyła wybrany dokument do podpisu przez bieżącego użytkownika i przekierowuje go na stronę podpisu Acrobat Sign.",
+          "de": "Sendet das ausgewählte Dokument zur Signatur durch den aktuellen Benutzer und leitet ihn zur Signaturseite von Acrobat Sign weiter."
         }
       },
       "assembly": "WebCon.BpsExt.Signing.AdobeSign",
@@ -41,7 +45,8 @@
           "reason": {
             "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
             "translations": {
-              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia.",
+              "de": "Liest den Integrationsschlüssel von Acrobat Sign aus dem Feld „Client secret“ der ausgewählten Verbindung."
             }
           }
         },
@@ -49,7 +54,8 @@
           "reason": {
             "default": "Sends the document and the signer to the Acrobat Sign API and requests the signing URL.",
             "translations": {
-              "pl": "Wysyła dokument i dane osoby podpisującej do API Acrobat Sign oraz pobiera adres URL podpisu."
+              "pl": "Wysyła dokument i dane osoby podpisującej do API Acrobat Sign oraz pobiera adres URL podpisu.",
+              "de": "Sendet das Dokument und die Daten der unterzeichnenden Person an die API von Acrobat Sign und ruft die Signatur-URL ab."
             }
           }
         },
@@ -57,7 +63,8 @@
           "reason": {
             "default": "Runs the configured SQL query that selects the attachment to send, when the attachment is selected by SQL query.",
             "translations": {
-              "pl": "Wykonuje skonfigurowane zapytanie SQL wybierające załącznik do wysłania, gdy załącznik jest wybierany zapytaniem SQL."
+              "pl": "Wykonuje skonfigurowane zapytanie SQL wybierające załącznik do wysłania, gdy załącznik jest wybierany zapytaniem SQL.",
+              "de": "Führt die konfigurierte SQL-Abfrage aus, die den zu sendenden Anhang auswählt, wenn der Anhang per SQL-Abfrage ausgewählt wird."
             }
           }
         }
@@ -68,13 +75,15 @@
       "name": {
         "default": "Check status of all documents",
         "translations": {
-          "pl": "Sprawdź status wszystkich dokumentów"
+          "pl": "Sprawdź status wszystkich dokumentów",
+          "de": "Status aller Dokumente prüfen"
         }
       },
       "description": {
-        "default": "Checks the status of all documents sent for signing and moves the instances along the success path when the document is signed, or along the error path when the signing is cancelled or expires.",
+        "default": "Checks the status of all documents sent for signing and moves the instances along the success path when the document is signed, or along the error path when the signing is canceled or expires.",
         "translations": {
-          "pl": "Sprawdza status wszystkich dokumentów wysłanych do podpisu i przesuwa elementy ścieżką sukcesu, gdy dokument został podpisany, lub ścieżką błędu, gdy podpisywanie zostało anulowane albo wygasło."
+          "pl": "Sprawdza status wszystkich dokumentów wysłanych do podpisu i przesuwa elementy ścieżką sukcesu, gdy dokument został podpisany, lub ścieżką błędu, gdy podpisywanie zostało anulowane albo wygasło.",
+          "de": "Prüft den Status aller zur Signatur gesendeten Dokumente und verschiebt die Elemente über den Erfolgspfad, wenn das Dokument signiert ist, oder über den Fehlerpfad, wenn die Signatur abgebrochen wird oder abläuft."
         }
       },
       "assembly": "WebCon.BpsExt.Signing.AdobeSign",
@@ -88,7 +97,8 @@
           "reason": {
             "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
             "translations": {
-              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia.",
+              "de": "Liest den Integrationsschlüssel von Acrobat Sign aus dem Feld „Client secret“ der ausgewählten Verbindung."
             }
           }
         },
@@ -96,7 +106,8 @@
           "reason": {
             "default": "Downloads the statuses of the documents sent for signing from the Acrobat Sign API.",
             "translations": {
-              "pl": "Pobiera z API Acrobat Sign statusy dokumentów wysłanych do podpisu."
+              "pl": "Pobiera z API Acrobat Sign statusy dokumentów wysłanych do podpisu.",
+              "de": "Lädt die Status der zur Signatur gesendeten Dokumente von der API von Acrobat Sign herunter."
             }
           }
         },
@@ -104,7 +115,8 @@
           "reason": {
             "default": "Reads the instances waiting in the configured step and their document IDs from the WFElements table.",
             "translations": {
-              "pl": "Odczytuje z tabeli WFElements elementy oczekujące w skonfigurowanym kroku oraz identyfikatory ich dokumentów."
+              "pl": "Odczytuje z tabeli WFElements elementy oczekujące w skonfigurowanym kroku oraz identyfikatory ich dokumentów.",
+              "de": "Liest die im konfigurierten Schritt wartenden Elemente und die IDs ihrer Dokumente aus der Tabelle WFElements."
             }
           }
         },
@@ -112,7 +124,8 @@
           "reason": {
             "default": "Runs as a recurrent action without a user, so it reads instances and moves them along the success or error path without permission checks.",
             "translations": {
-              "pl": "Działa jako akcja cykliczna bez kontekstu użytkownika, dlatego odczytuje elementy i przesuwa je ścieżką sukcesu lub błędu bez sprawdzania uprawnień."
+              "pl": "Działa jako akcja cykliczna bez kontekstu użytkownika, dlatego odczytuje elementy i przesuwa je ścieżką sukcesu lub błędu bez sprawdzania uprawnień.",
+              "de": "Wird als zyklische Aktion ohne Benutzer ausgeführt und liest daher Elemente und verschiebt sie ohne Berechtigungsprüfung über den Erfolgs- oder Fehlerpfad."
             }
           }
         }
@@ -123,13 +136,15 @@
       "name": {
         "default": "Delete documents or cancel signing",
         "translations": {
-          "pl": "Usuń dokumenty lub anuluj podpisywanie"
+          "pl": "Usuń dokumenty lub anuluj podpisywanie",
+          "de": "Dokumente löschen oder Signatur abbrechen"
         }
       },
       "description": {
         "default": "Removes the documents sent for signing from Acrobat Sign or cancels the signing, depending on the selected operation.",
         "translations": {
-          "pl": "Usuwa z Acrobat Sign dokumenty wysłane do podpisu albo anuluje podpisywanie, zależnie od wybranej operacji."
+          "pl": "Usuwa z Acrobat Sign dokumenty wysłane do podpisu albo anuluje podpisywanie, zależnie od wybranej operacji.",
+          "de": "Entfernt die zur Signatur gesendeten Dokumente aus Acrobat Sign oder bricht die Signatur ab, je nach ausgewähltem Vorgang."
         }
       },
       "assembly": "WebCon.BpsExt.Signing.AdobeSign",
@@ -140,7 +155,8 @@
           "reason": {
             "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
             "translations": {
-              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia.",
+              "de": "Liest den Integrationsschlüssel von Acrobat Sign aus dem Feld „Client secret“ der ausgewählten Verbindung."
             }
           }
         },
@@ -148,7 +164,8 @@
           "reason": {
             "default": "Deletes the documents sent for signing or cancels the signing in the Acrobat Sign API.",
             "translations": {
-              "pl": "Usuwa dokumenty wysłane do podpisu lub anuluje podpisywanie w API Acrobat Sign."
+              "pl": "Usuwa dokumenty wysłane do podpisu lub anuluje podpisywanie w API Acrobat Sign.",
+              "de": "Löscht die zur Signatur gesendeten Dokumente oder bricht die Signatur in der API von Acrobat Sign ab."
             }
           }
         }
@@ -159,13 +176,15 @@
       "name": {
         "default": "Send reminder",
         "translations": {
-          "pl": "Wyślij przypomnienie"
+          "pl": "Wyślij przypomnienie",
+          "de": "Erinnerung senden"
         }
       },
       "description": {
-        "default": "Sends an e-mail reminder to the people from the signers list whose signature the document is waiting for.",
+        "default": "Sends an email reminder to the people from the signers list whose signature the document is waiting for.",
         "translations": {
-          "pl": "Wysyła e-mail z przypomnieniem do osób z listy podpisujących, na których podpis dokument czeka."
+          "pl": "Wysyła e-mail z przypomnieniem do osób z listy podpisujących, na których podpis dokument czeka.",
+          "de": "Sendet eine E-Mail-Erinnerung an die Personen aus der Liste der Unterzeichnenden, auf deren Signatur das Dokument wartet."
         }
       },
       "assembly": "WebCon.BpsExt.Signing.AdobeSign",
@@ -176,7 +195,8 @@
           "reason": {
             "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
             "translations": {
-              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia.",
+              "de": "Liest den Integrationsschlüssel von Acrobat Sign aus dem Feld „Client secret“ der ausgewählten Verbindung."
             }
           }
         },
@@ -184,7 +204,8 @@
           "reason": {
             "default": "Reads the signers of the document from the Acrobat Sign API and asks it to send them a reminder.",
             "translations": {
-              "pl": "Odczytuje z API Acrobat Sign osoby podpisujące dokument i zleca wysłanie im przypomnienia."
+              "pl": "Odczytuje z API Acrobat Sign osoby podpisujące dokument i zleca wysłanie im przypomnienia.",
+              "de": "Liest die Unterzeichnenden des Dokuments aus der API von Acrobat Sign und beauftragt diese, ihnen eine Erinnerung zu senden."
             }
           }
         }
@@ -195,13 +216,15 @@
       "name": {
         "default": "Download document",
         "translations": {
-          "pl": "Pobierz dokument"
+          "pl": "Pobierz dokument",
+          "de": "Dokument herunterladen"
         }
       },
       "description": {
         "default": "Downloads the signed document and saves it in the source attachment.",
         "translations": {
-          "pl": "Pobiera podpisany dokument i zapisuje go w załączniku źródłowym."
+          "pl": "Pobiera podpisany dokument i zapisuje go w załączniku źródłowym.",
+          "de": "Lädt das signierte Dokument herunter und speichert es im Quellanhang."
         }
       },
       "assembly": "WebCon.BpsExt.Signing.AdobeSign",
@@ -213,7 +236,8 @@
           "reason": {
             "default": "Replaces the content of the source attachment of the current instance with the signed document.",
             "translations": {
-              "pl": "Zastępuje zawartość załącznika źródłowego bieżącego elementu podpisanym dokumentem."
+              "pl": "Zastępuje zawartość załącznika źródłowego bieżącego elementu podpisanym dokumentem.",
+              "de": "Ersetzt den Inhalt des Quellanhangs des aktuellen Elements durch das signierte Dokument."
             }
           }
         },
@@ -221,7 +245,8 @@
           "reason": {
             "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
             "translations": {
-              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia.",
+              "de": "Liest den Integrationsschlüssel von Acrobat Sign aus dem Feld „Client secret“ der ausgewählten Verbindung."
             }
           }
         },
@@ -229,7 +254,8 @@
           "reason": {
             "default": "Downloads the signed document from the Acrobat Sign API.",
             "translations": {
-              "pl": "Pobiera podpisany dokument z API Acrobat Sign."
+              "pl": "Pobiera podpisany dokument z API Acrobat Sign.",
+              "de": "Lädt das signierte Dokument von der API von Acrobat Sign herunter."
             }
           }
         }
@@ -240,13 +266,15 @@
       "name": {
         "default": "Check document status",
         "translations": {
-          "pl": "Sprawdź status dokumentu"
+          "pl": "Sprawdź status dokumentu",
+          "de": "Dokumentstatus prüfen"
         }
       },
       "description": {
         "default": "Checks the current status of the document sent for signing.",
         "translations": {
-          "pl": "Sprawdza bieżący status dokumentu wysłanego do podpisu."
+          "pl": "Sprawdza bieżący status dokumentu wysłanego do podpisu.",
+          "de": "Prüft den aktuellen Status des zur Signatur gesendeten Dokuments."
         }
       },
       "assembly": "WebCon.BpsExt.Signing.AdobeSign",
@@ -257,7 +285,8 @@
           "reason": {
             "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
             "translations": {
-              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia.",
+              "de": "Liest den Integrationsschlüssel von Acrobat Sign aus dem Feld „Client secret“ der ausgewählten Verbindung."
             }
           }
         },
@@ -265,7 +294,8 @@
           "reason": {
             "default": "Downloads the document status from the Acrobat Sign API.",
             "translations": {
-              "pl": "Pobiera status dokumentu z API Acrobat Sign."
+              "pl": "Pobiera status dokumentu z API Acrobat Sign.",
+              "de": "Lädt den Dokumentstatus von der API von Acrobat Sign herunter."
             }
           }
         }
@@ -276,13 +306,15 @@
       "name": {
         "default": "Send document for signing",
         "translations": {
-          "pl": "Wyślij dokument do podpisu"
+          "pl": "Wyślij dokument do podpisu",
+          "de": "Dokument zur Signatur senden"
         }
       },
       "description": {
         "default": "Sends the selected document for signing in Acrobat Sign.",
         "translations": {
-          "pl": "Wysyła wybrany dokument do podpisu w Acrobat Sign."
+          "pl": "Wysyła wybrany dokument do podpisu w Acrobat Sign.",
+          "de": "Sendet das ausgewählte Dokument zur Signatur in Acrobat Sign."
         }
       },
       "assembly": "WebCon.BpsExt.Signing.AdobeSign",
@@ -294,7 +326,8 @@
           "reason": {
             "default": "Reads the Acrobat Sign integration key from the 'Client secret' field of the selected connection.",
             "translations": {
-              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia."
+              "pl": "Odczytuje klucz integracji Acrobat Sign z pola „Client secret” wybranego połączenia.",
+              "de": "Liest den Integrationsschlüssel von Acrobat Sign aus dem Feld „Client secret“ der ausgewählten Verbindung."
             }
           }
         },
@@ -302,7 +335,8 @@
           "reason": {
             "default": "Sends the document and the signers to the Acrobat Sign API.",
             "translations": {
-              "pl": "Wysyła dokument i dane osób podpisujących do API Acrobat Sign."
+              "pl": "Wysyła dokument i dane osób podpisujących do API Acrobat Sign.",
+              "de": "Sendet das Dokument und die Daten der Unterzeichnenden an die API von Acrobat Sign."
             }
           }
         },
@@ -310,7 +344,8 @@
           "reason": {
             "default": "Runs the configured SQL query that selects the attachment to send, when the attachment is selected by SQL query.",
             "translations": {
-              "pl": "Wykonuje skonfigurowane zapytanie SQL wybierające załącznik do wysłania, gdy załącznik jest wybierany zapytaniem SQL."
+              "pl": "Wykonuje skonfigurowane zapytanie SQL wybierające załącznik do wysłania, gdy załącznik jest wybierany zapytaniem SQL.",
+              "de": "Führt die konfigurierte SQL-Abfrage aus, die den zu sendenden Anhang auswählt, wenn der Anhang per SQL-Abfrage ausgewählt wird."
             }
           }
         }
